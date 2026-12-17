@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head><script type='text/javascript' nonce='q3x8htbjmkqBdcl5G+fZPA==' src='https://contribution.usercontent.google.com/DfwXoN-eJO4zB3uBMr62LTBiNHII1Ep6oTBuTcMRSjLi5FIBWtDTzb_iOEgLWTK-5p9pZKM8n1oo8rAjfboCfqembY3JiLJRFrtanlZs4P4f5kYiDLnG4c_zS8agh0K6LtvwNnQ4TIZnIM9alIZFs8g4kCYGX4udCPzO3a-qEBjpferbAxFBqPOmR5frSwVcskHSqaXR80fn2qzMM7yT2IP9faUI-kJGPptYbl3qtxUUYgzF8t5bzHGupMu4iWCXb0MUuWp0Gb2Xy2BiKV4Eh9O2_qAFeQK7Moc3o4guZ91wlsQ0KvYB0LuY9rj3oUaYSxUqZdQ5pZ9c66vtQMBRL-bVKfaQTuTewaqnxBdiG98NhWSX9tZqYsepQQv5fAeV0lFVw9Z0pOG9puqRZ5ylST4IjzivHKKTCsjVL2XyxLBeNUZr81UVxgOFJh6xvlup2r3_I4ZdMu8t5rUoDATL1D26Cg8xLJhPoIBTj8jV4ghh_a3wDNy13GcV1ZLpOpbNUxJ7k5I5dQ4J53Kc3ciYr77hAa1zplM3oWcCmfVD7J2E-L0itYeh6QcPAqWksHlkYuGwqpaF1uBw_DoMUVeiDo4cjByWPpQm0L-bic9Gu0gTLcCnc2_qU4VcZdMS3gVX60uZGsXkRD8HpGw0ogFdeUIQvN7WO4J2zwmTZe9bSOLy-RmAkcoqC2KMCNS0nCQjCegOX1XympjHVJhz4Ua2_x-FkLsN54B-F09H32qq3_Dqdq6cgI3pPdRelyShkz4O0KFDUi1P'></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>River | Commercial Simulator (CFO &amp; Realism Edition)</title>
+  <meta name="description" content="River 12-quarter telco commercial simulator with CFO stress-test levers, NPV/IRR capital allocation, value bridge waterfall, and reconciled ledger." />
+  <style>
+    /* ==========================================================================
+       RIVER SIMULATOR TOKENS & EMBEDDED TYPOGRAPHY
+       ========================================================================== */
+    @font-face {
+      font-family: 'RiverSans';
+      src: local('Inter'), local('SF Pro Display'), local('Segoe UI'), local('Helvetica Neue'), local('Arial');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'RiverMono';
+      src: local('JetBrains Mono'), local('SFMono-Regular'), local('Menlo'), local('Consolas'), local('Liberation Mono');
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --red: #E10A0A;
+      --blue: #0019A5;
+      --magenta: #FF1493;
+      --purple: #6A0DAD;
+      --cyan: #00A8E1;
+
+      --bg: #FFFFFF;
+      --surface: #FAFAFA;
+      --card: #FFFFFF;
+      --ink: #1A1A1A;
+      --body: #4A4A4A;
+      --muted: #757575;
+      --line: #E5E5E5;
+
+      --navy: #0B0F2E;
+      --navy-card: #161B45;
+      --pink-kicker: #FF6FB5;
+      --dark-secondary: #C9CCE0;
+
+      --volt: linear-gradient(135deg, #E10A0A 0%, #FF1493 45%, #0019A5 100%);
+      --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+      --font-sans: 'RiverSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'RiverMono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.dark-cockpit {
+      --bg: #080B22;
+      --surface: #0F1438;
+      --card: #161B45;
+      --ink: #FFFFFF;
+      --body: #C9CCE0;
+      --muted: #9BA0C0;
+      --line: rgba(255, 255, 255, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s var(--ease-out), color 0.25s var(--ease-out);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       STICKY NAVY COMMAND BAR WITH 2PX VOLT RAIL
+       ========================================================================== */
+    .cmd-bar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: var(--navy);
+      color: #FFFFFF;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .volt-rail {
+      height: 2px;
+      width: 100%;
+      background: var(--volt);
+    }
+
+    .cmd-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cmd-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cmd-brand a {
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: -0.03em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--volt);
+    }
+
+    .volt-badge {
+      background: var(--volt);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .cmd-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.07);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 650;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s var(--ease-out);
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .btn.active-red {
+      background: var(--red);
+      border-color: var(--red);
+      color: #FFFFFF;
+    }
+
+    .btn.active-blue {
+      background: var(--blue);
+      border-color: #4D6BFF;
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       MAIN WORKSPACE SPLIT LAYOUT
+       ========================================================================== */
+    .workspace {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       LEFT CONTROL DOCK (3 TABS)
+       ========================================================================== */
+    .dock {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      position: sticky;
+      top: 66px;
+    }
+
+    @media (max-width: 980px) {
+      .dock {
+        position: static;
+      }
+    }
+
+    .dock-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+      margin-bottom: 14px;
+    }
+
+    .dock-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dock-tab.active {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .control-group:last-of-type {
+      border-bottom: none;
+      margin-bottom: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    .val-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--red);
+      background: rgba(225, 10, 10, 0.08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    body.dark-cockpit .val-pill {
+      color: var(--pink-kicker);
+      background: rgba(255, 111, 181, 0.14);
+    }
+
+    .control-hint {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      line-height: 1.35;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--red);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .dock-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      gap: 8px;
+    }
+
+    .link-reset {
+      appearance: none;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .link-reset:hover {
+      color: var(--red);
+    }
+
+    /* ==========================================================================
+       RIGHT ANALYTICAL STAGE: 6-CARD KPI STRIP + 5 SUB-VIEWS
+       ========================================================================== */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 1320px) {
+      .kpi-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card.highlight {
+      border-color: rgba(225, 10, 10, 0.38);
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .kpi-title {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.22rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 0.68rem;
+      color: var(--body);
+    }
+
+    .delta-chip {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(0, 168, 225, 0.14);
+      color: var(--blue);
+      display: none;
+    }
+
+    body.dark-cockpit .delta-chip {
+      color: var(--cyan);
+    }
+
+    .delta-chip.visible {
+      display: inline-block;
+    }
+
+    /* Sub-View Switcher */
+    .view-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .view-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .view-tab.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-head span {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sliver-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .sliver-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mini-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .mini-box span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      color: var(--red);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    body.dark-cockpit .mini-box span {
+      color: var(--pink-kicker);
+    }
+
+    .mini-box strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .mini-box p {
+      font-size: 0.76rem;
+      color: var(--body);
+      line-height: 1.4;
+    }
+
+    /* Board Challenge Buttons */
+    .challenge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .challenge-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .challenge-btn:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Progress Bars for Channel Mix & LTV */
+    .bar-row {
+      margin-bottom: 11px;
+    }
+
+    .bar-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s var(--ease-out);
+    }
+
+    /* Financial Ledger Table */
+    .ledger-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    table.ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-align: right;
+    }
+
+    table.ledger thead th {
+      position: sticky;
+      top: 0;
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 9px 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    table.ledger tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    table.ledger th:first-child,
+    table.ledger td:first-child {
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 1500;
+      background: var(--navy);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- STICKY TOP COMMAND BAR -->
+  <header class="cmd-bar">
+    <div class="volt-rail"></div>
+    <div class="cmd-inner">
+      <div class="cmd-brand">
+        <a href="index.html">
+          <span class="brand-dot"></span>
+          <span>River</span>
+        </a>
+        <span class="volt-badge">Commercial Simulator // CFO Edition</span>
+      </div>
+
+      <div class="cmd-controls">
+        <button type="button" class="btn" data-preset="conservative">Conservative</button>
+        <button type="button" class="btn active-red" data-preset="base">Base Case</button>
+        <button type="button" class="btn" data-preset="aggressive">Full Agentic</button>
+        <button type="button" class="btn active-blue" id="realismToggleBtn">CFO Stress-Test: ON</button>
+        <button type="button" class="btn" id="pinBaselineBtn">Pin Comparison</button>
+        <button type="button" class="btn" id="themeToggleBtn">Dark Cockpit</button>
+        <button type="button" class="btn" id="exportCsvBtn">Export CSV</button>
+        <button type="button" class="btn" id="copyBriefBtn">Copy Brief</button>
+        <a href="index.html" class="btn">Strategy Micro-Site</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT 3-TAB CONTROL DOCK -->
+    <aside class="dock" aria-label="Simulation Assumptions">
+      <div class="dock-tabs" role="tablist">
+        <button type="button" class="dock-tab active" data-dock-tab="strategy">Strategy Levers</button>
+        <button type="button" class="dock-tab" data-dock-tab="stress">CFO Stress-Test</button>
+        <button type="button" class="dock-tab" data-dock-tab="capital">Baseline &amp; Cap</button>
+      </div>
+
+      <!-- TAB 1: STRATEGY LEVERS -->
+      <div id="dock-strategy">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Q12 Gen UI Adoption</span>
+            <span class="val-pill tabular" id="o_adopt">58%</span>
+          </div>
+          <div class="control-hint">Capped automatically by non-digital cohort ceiling (<strong id="ceilInlineNote">82%</strong>).</div>
+          <input type="range" id="s_adopt" min="15" max="85" value="58" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Agentic Containment Rate</span>
+            <span class="val-pill tabular" id="o_fcr">64%</span>
+          </div>
+          <div class="control-hint">Share of digital/agentic contacts resolved without human escalation.</div>
+          <input type="range" id="s_fcr" min="25" max="88" value="64" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Annual Churn Reduction</span>
+            <span class="val-pill tabular" id="o_churn">1.8 pts</span>
+          </div>
+          <div class="control-hint">Proactive save &amp; switching defence against external personal agents.</div>
+          <input type="range" id="s_churn" min="0.2" max="3.8" step="0.1" value="1.8" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Agentic Commerce Attach Lift</span>
+            <span class="val-pill tabular" id="o_comm">+19%</span>
+          </div>
+          <div class="control-hint">Incremental conversion on roaming passes, bolt-ons, and device upgrades.</div>
+          <input type="range" id="s_comm" min="4" max="42" value="19" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Non-Digital Cohort Ceiling</span>
+            <span class="val-pill tabular" id="o_ceil">82%</span>
+          </div>
+          <div class="control-hint">Maximum addressable subscriber base able to adopt generative surfaces.</div>
+          <input type="range" id="s_ceil" min="60" max="96" value="82" />
+        </div>
+      </div>
+
+      <!-- TAB 2: CFO STRESS-TEST (9 REALISM LEVERS) -->
+      <div id="dock-stress" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Back-Book ARPU Dilution</span>
+            <span class="val-pill tabular" id="o_dil">2.2%</span>
+          </div>
+          <div class="control-hint">Margin compression as personal agents reprice out-of-contract subscribers.</div>
+          <input type="range" id="s_dil" min="0" max="6" step="0.2" value="2.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Residual Human AHT Drift</span>
+            <span class="val-pill tabular" id="o_aht">18%</span>
+          </div>
+          <div class="control-hint">Remaining human calls become harder and longer after simple flows deflect.</div>
+          <input type="range" id="s_aht" min="0" max="45" value="18" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Bounce-Back Double Handling</span>
+            <span class="val-pill tabular" id="o_bounce">11%</span>
+          </div>
+          <div class="control-hint">Failed agentic sessions that still escalate to voice, incurring both costs.</div>
+          <input type="range" id="s_bounce" min="0" max="30" value="11" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>OPEX Realisation Lag</span>
+            <span class="val-pill tabular" id="o_lag">2 qtrs</span>
+          </div>
+          <div class="control-hint">BPO minimum volume floors and notice periods delaying cash savings.</div>
+          <input type="range" id="s_lag" min="0" max="4" value="2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Variable Cost / Agentic Turn</span>
+            <span class="val-pill tabular" id="o_turn">£0.14</span>
+          </div>
+          <div class="control-hint">LLM inference, UI synthesis, and guardrail validation compute per session.</div>
+          <input type="range" id="s_turn" min="0.04" max="0.45" step="0.02" value="0.14" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>External Agent Rev-Share Toll</span>
+            <span class="val-pill tabular" id="o_toll">6.0%</span>
+          </div>
+          <div class="control-hint">Commission/acquisition fee on third-party and personal agent sales.</div>
+          <input type="range" id="s_toll" min="0" max="18" step="0.5" value="6.0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Legacy Dual-Running Overhead</span>
+            <span class="val-pill tabular" id="o_dual">£0.90m/qtr</span>
+          </div>
+          <div class="control-hint">Parallel maintenance of legacy web/IVR stack during 8-quarter migration.</div>
+          <input type="range" id="s_dual" min="0.2" max="2.2" step="0.1" value="0.9" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Regulatory &amp; Redress Reserve</span>
+            <span class="val-pill tabular" id="o_reg">1.2%</span>
+          </div>
+          <div class="control-hint">Provision for Consumer Duty compliance audits and edge-case remediation.</div>
+          <input type="range" id="s_reg" min="0" max="4" step="0.2" value="1.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Promo Arbitrage Leakage</span>
+            <span class="val-pill tabular" id="o_arb">1.5%</span>
+          </div>
+          <div class="control-hint">Residual discount harvesting by automated price-probing agents.</div>
+          <input type="range" id="s_arb" min="0" max="5" step="0.2" value="1.5" />
+        </div>
+      </div>
+
+      <!-- TAB 3: BASELINE & CAPITAL -->
+      <div id="dock-capital" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Active Subscriber Base</span>
+            <span class="val-pill tabular" id="o_subs">4.2m</span>
+          </div>
+          <div class="control-hint">Total consumer mobile and broadband accounts on River estate.</div>
+          <input type="range" id="s_subs" min="1.5" max="10.0" step="0.1" value="4.2" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Blended Monthly ARPU</span>
+            <span class="val-pill tabular" id="o_arpu">£24.50</span>
+          </div>
+          <div class="control-hint">Average monthly recurring revenue per active subscriber.</div>
+          <input type="range" id="s_arpu" min="15" max="42" step="0.5" value="24.5" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>MCP &amp; Gen UI Build CAPEX</span>
+            <span class="val-pill tabular" id="o_mcpcap">£6.5m</span>
+          </div>
+          <div class="control-hint">Engineering investment for MCP server mesh, guardrails, and A2UI runtime.</div>
+          <input type="range" id="s_mcpcap" min="2" max="18" step="0.5" value="6.5" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>BSS/OSS Data Remediation CAPEX</span>
+            <span class="val-pill tabular" id="o_bsscap">£11.5m</span>
+          </div>
+          <div class="control-hint">Real-time state caching and adapter work across legacy billing/CRM stacks.</div>
+          <input type="range" id="s_bsscap" min="3" max="30" step="0.5" value="11.5" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Corporate WACC Hurdle</span>
+            <span class="val-pill tabular" id="o_wacc">9.0%</span>
+          </div>
+          <div class="control-hint">Discount rate used to evaluate capital allocation against network CAPEX.</div>
+          <input type="range" id="s_wacc" min="6" max="14" step="0.5" value="9.0" />
+        </div>
+      </div>
+
+      <div class="dock-footer">
+        <span style="font-size:0.68rem; color:var(--muted);">12-Quarter DCF &amp; P&amp;L Model</span>
+        <button type="button" class="link-reset" id="resetDefaultsBtn">Reset Defaults</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT ANALYTICAL STAGE -->
+    <section>
+      <!-- 6-CARD EXECUTIVE KPI STRIP -->
+      <div class="kpi-strip">
+        <div class="kpi-card highlight">
+          <div class="kpi-top">
+            <span class="kpi-title">3-Year NPV (WACC)</span>
+            <span class="delta-chip tabular" id="d_npv">+£0.0m</span>
+          </div>
+          <div class="kpi-val tabular" id="k_npv">£38.4m</div>
+          <div class="kpi-sub" id="k_irr">Implied IRR: 41.8% | Hurdle Pass</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">3-Year Net Cash Flow</span>
+            <span class="delta-chip tabular" id="d_cash">+£0.0m</span>
+          </div>
+          <div class="kpi-val tabular" id="k_cash">£49.2m</div>
+          <div class="kpi-sub" id="k_head">Headline upside: £76.1m</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Peak Funding &amp; Payback</span>
+            <span class="delta-chip tabular" id="d_peak">£0.0m</span>
+          </div>
+          <div class="kpi-val tabular" id="k_peak">-£15.4m</div>
+          <div class="kpi-sub" id="k_pay">Payback: Quarter 6</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">CFO Realism Haircut</span>
+            <span class="delta-chip tabular" id="d_hair">£0.0m</span>
+          </div>
+          <div class="kpi-val tabular" id="k_hair">-£26.9m</div>
+          <div class="kpi-sub">Dilution, AHT drift, lag &amp; compute</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Q12 Net LTV Lift / Sub</span>
+            <span class="delta-chip tabular" id="d_ltv">+£0.00</span>
+          </div>
+          <div class="kpi-val tabular" id="k_ltv">+£51.40</div>
+          <div class="kpi-sub">Net of back-book repricing</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-title">Effective Cost-to-Serve</span>
+            <span class="delta-chip tabular" id="d_cts">0.0%</span>
+          </div>
+          <div class="kpi-val tabular" id="k_cts">-29.8%</div>
+          <div class="kpi-sub">Realised OPEX unit reduction</div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW NAVIGATION -->
+      <div class="view-bar">
+        <div class="view-tabs" role="tablist">
+          <button type="button" class="view-tab active" data-view="overview">1. Executive Overview</button>
+          <button type="button" class="view-tab" data-view="stress">2. CFO Stress-Test &amp; Friction</button>
+          <button type="button" class="view-tab" data-view="ltv">3. Unit Economics &amp; LTV</button>
+          <button type="button" class="view-tab" data-view="channel">4. Channel &amp; MCP Mix</button>
+          <button type="button" class="view-tab" data-view="ledger">5. Sensitivity &amp; Ledger</button>
+        </div>
+        <span style="font-family:var(--font-mono); font-size:0.68rem; color:var(--muted);" id="pinStatusText">No baseline pinned</span>
+      </div>
+
+      <!-- VIEW 1: EXECUTIVE OVERVIEW -->
+      <div id="view-overview">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>3-Year Value Bridge Waterfall (£m)</h3>
+              <span>Headline Upside to Risk-Adjusted Net Cash</span>
+            </div>
+            <div style="height:210px;">
+              <svg id="waterfallSvg" viewBox="0 0 540 200" width="100%" height="100%" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>12-Quarter Cumulative Cash J-Curve (£m)</h3>
+              <span>Red: Stress-Tested Net | Blue Dashed: Headline</span>
+            </div>
+            <div style="height:210px;">
+              <svg id="jcurveSvg" viewBox="0 0 540 200" width="100%" height="100%" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Three Commercial Value Slivers (3-Year Cumulative Contribution)</h3>
+            <span>Reconciled to CFO Ledger</span>
+          </div>
+          <div class="sliver-row">
+            <div class="mini-box">
+              <span>Sliver 01 // Service Velocity</span>
+              <strong class="tabular" id="slivOpex">£42.6m</strong>
+              <p>Gross contact deflection from Gen UI &amp; internal agent triage before AHT drift and BPO lag adjustments.</p>
+            </div>
+            <div class="mini-box">
+              <span>Sliver 02 // Switching Defence</span>
+              <strong class="tabular" id="slivRetain">£24.8m</strong>
+              <p>Margin preserved by intercepting out-of-contract churn before subscriber agents trigger One Touch Switch.</p>
+            </div>
+            <div class="mini-box">
+              <span>Sliver 03 // Agentic Commerce</span>
+              <strong class="tabular" id="slivComm">£19.2m</strong>
+              <p>Incremental roaming pass, bolt-on, and device upgrade margin across River surfaces and personal agents.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: CFO STRESS-TEST & FRICTION -->
+      <div id="view-stress" style="display:none;">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>One-Click Board Challenge Scenarios</h3>
+            <span>Test P&amp;L resilience against tough executive committee questions</span>
+          </div>
+          <div class="challenge-row">
+            <button type="button" class="challenge-btn" data-challenge="reprice">Challenge 1: Aggressive Agentic Repricing (4.5% ARPU Dilution)</button>
+            <button type="button" class="challenge-btn" data-challenge="bpo">Challenge 2: Sticky BPO Floors (4-Quarter OPEX Lag + 30% AHT Drift)</button>
+            <button type="button" class="challenge-btn" data-challenge="bss">Challenge 3: Legacy BSS Overrun (£24m Data Remediation CAPEX)</button>
+            <button type="button" class="challenge-btn" data-challenge="compute">Challenge 4: High Inference &amp; Bounce-Back (£0.32/turn + 20% Bounce)</button>
+          </div>
+
+          <div class="two-col">
+            <div class="mini-box">
+              <span>Friction 01 // Back-Book ARPU Dilution</span>
+              <strong class="tabular" id="fricDil">-#11.4m</strong>
+              <p>Personal agents proactively move out-of-contract subscribers onto sharper acquisition pricing, trading ARPU for lower churn.</p>
+            </div>
+            <div class="mini-box">
+              <span>Friction 02 // Residual AHT Drift &amp; Bounce-Back</span>
+              <strong class="tabular" id="fricOps">-#8.2m</strong>
+              <p>Deflecting routine queries leaves human advisors handling complex faults while failed agentic turns double-handle.</p>
+            </div>
+            <div class="mini-box">
+              <span>Friction 03 // BPO Contract Lag &amp; Dual-Running</span>
+              <strong class="tabular" id="fricLag">-#9.6m</strong>
+              <p>Minimum volume commitments and parallel legacy portal upkeep delay cash OPEX release across Quarters 1 to 6.</p>
+            </div>
+            <div class="mini-box">
+              <span>Friction 04 // Inference Compute &amp; Agent Tolls</span>
+              <strong class="tabular" id="fricComp">-#4.8m</strong>
+              <p>Real-time UI synthesis tokens, deterministic guardrail checks, and third-party commercial rev-share.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 3: UNIT ECONOMICS & LTV -->
+      <div id="view-ltv" style="display:none;">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Subscriber Lifetime Value Decomposition (£ / Sub)</h3>
+              <span>Baseline vs Q12 Generative End-State</span>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-head"><span>Baseline Subscriber LTV</span><span class="tabular">£412.00</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:74%; background:#757575;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-head"><span>Retention Tenure Extension</span><span class="tabular" id="ltvRetVal">+£36.20</span></div>
+              <div class="bar-track"><div class="bar-fill" id="ltvRetBar" style="width:32%; background:#0019A5;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-head"><span>Agentic Commerce Margin</span><span class="tabular" id="ltvComVal">+£24.80</span></div>
+              <div class="bar-track"><div class="bar-fill" id="ltvComBar" style="width:24%; background:#FF1493;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-head"><span>Service Cost-to-Serve Saving</span><span class="tabular" id="ltvOpexVal">+£14.10</span></div>
+              <div class="bar-track"><div class="bar-fill" id="ltvOpexBar" style="width:18%; background:#00A8E1;"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-head"><span>Less: Back-Book Dilution &amp; Compute</span><span class="tabular" id="ltvDragVal">-£23.70</span></div>
+              <div class="bar-track"><div class="bar-fill" id="ltvDragBar" style="width:21%; background:#E10A0A;"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Velocity to Resolution Comparison</h3>
+              <span>Median End-to-End Customer Effort</span>
+            </div>
+            <div class="mini-box" style="margin-bottom:10px;">
+              <span>Legacy Portal &amp; IVR Transfer</span>
+              <strong>11 mins 40 secs (3.2 touches)</strong>
+              <p>Manual authentication, static FAQ dead-ends, and agent screen-swivelling across legacy BSS/OSS.</p>
+            </div>
+            <div class="mini-box" style="margin-bottom:10px;">
+              <span>Phase 01: Dynamic UI Validation</span>
+              <strong>1 min 08 secs (1.3 touches)</strong>
+              <p>Pre-approved component slots hydrated from canonical MCP state with deterministic validation.</p>
+            </div>
+            <div class="mini-box">
+              <span>Phase 02: Generative UI End-State</span>
+              <strong class="tabular" id="velEndStateText">24 secs (1.0 touch)</strong>
+              <p>Bespoke resolution and checkout surface synthesised directly in River App, Web, or personal agent.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 4: CHANNEL & MCP MIX -->
+      <div id="view-channel" style="display:none;">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Q12 Interaction &amp; Commerce Distribution Across MCP Consumers</h3>
+            <span>Governed by River MCP Server Mesh</span>
+          </div>
+          <div class="two-col">
+            <div>
+              <div class="bar-row">
+                <div class="bar-row-head"><span>River Mobile App (Native + Dynamic/Gen UI)</span><span class="tabular" id="mixApp">38%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="barApp" style="width:38%; background:#0019A5;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-row-head"><span>Personal Consumer Agents (OAuth + MCP)</span><span class="tabular" id="mixAgent">27%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="barAgent" style="width:27%; background:#E10A0A;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-row-head"><span>River Web (A2UI Generative Runtime)</span><span class="tabular" id="mixWeb">21%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="barWeb" style="width:21%; background:#FF1493;"></div></div>
+              </div>
+              <div class="bar-row">
+                <div class="bar-row-head"><span>Third-Party Partner &amp; Comparison Sites</span><span class="tabular" id="mixThird">14%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="barThird" style="width:14%; background:#00A8E1;"></div></div>
+              </div>
+            </div>
+
+            <div class="mini-box">
+              <span>MCP Economics &amp; External Agent Governance</span>
+              <strong class="tabular" id="mcpMarginSummary">Net Channel Margin: 68.4%</strong>
+              <p style="margin-bottom:8px;">
+                Exposing River's tariff and billing capabilities via MCP eliminates bespoke partner integrations while enforcing signed Ofcom disclosures and single-use quote nonces on every external transaction.
+              </p>
+              <p>
+                Internal operational agents share the exact same MCP tool registry, ensuring zero drift between what subscribers see and what frontline advisors resolve.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 5: SENSITIVITY TORNADO & 12-QUARTER LEDGER -->
+      <div id="view-ledger" style="display:none;">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>NPV Sensitivity Tornado (-20% / +20% Driver Swing)</h3>
+            <span>Impact on 3-Year Discounted NPV (£m)</span>
+          </div>
+          <div style="height:190px;">
+            <svg id="tornadoSvg" viewBox="0 0 760 180" width="100%" height="100%" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Reconciled 12-Quarter Financial Ledger (£m)</h3>
+            <span>Matches Export CSV</span>
+          </div>
+          <div class="ledger-wrap">
+            <table class="ledger" id="ledgerTable">
+              <thead>
+                <tr>
+                  <th>Quarter</th>
+                  <th>Gen UI %</th>
+                  <th>Gross OPEX Save</th>
+                  <th>Retain + Comm</th>
+                  <th>CFO Friction</th>
+                  <th>CAPEX + Dual</th>
+                  <th>Discounted PV</th>
+                  <th>Net Cash</th>
+                  <th>Cumul. Cash</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Copied executive brief to clipboard</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const defaults = {
+        realism: true,
+        adopt: 58,
+        fcr: 64,
+        churn: 1.8,
+        comm: 19,
+        ceil: 82,
+        dil: 2.2,
+        aht: 18,
+        bounce: 11,
+        lag: 2,
+        turn: 0.14,
+        toll: 6.0,
+        dual: 0.9,
+        reg: 1.2,
+        arb: 1.5,
+        subs: 4.2,
+        arpu: 24.5,
+        mcpcap: 6.5,
+        bsscap: 11.5,
+        wacc: 9.0
+      };
+
+      const state = Object.assign({}, defaults);
+      let pinnedMetrics = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function computeModel(s) {
+        const rows = [];
+        const effAdopt = Math.min(s.adopt, s.ceil) / 100;
+        const qContacts = s.subs * 1.15;
+        const humanCost = 6.2;
+        const qWacc = Math.pow(1 + s.wacc / 100, 0.25) - 1;
+
+        let cumulAdj = 0;
+        let cumulHead = 0;
+        let npvAdj = 0;
+        let peakDraw = 0;
+        let paybackQ = null;
+
+        let sumGrossOpex = 0;
+        let sumRetain = 0;
+        let sumComm = 0;
+        let sumDil = 0;
+        let sumOpsFric = 0;
+        let sumLagDual = 0;
+        let sumCompToll = 0;
+        let sumCapex = 0;
+
+        for (let q = 1; q <= 12; q++) {
+          const p = q / 12;
+          const ramp = p * p * (3 - 2 * p);
+          const adoptQ = effAdopt * ramp;
+
+          const deflected = qContacts * adoptQ * (s.fcr / 100);
+          const grossOpex = deflected * humanCost;
+
+          const savedSubs = s.subs * ((s.churn / 100) / 4) * (adoptQ / Math.max(0.2, effAdopt));
+          const retainVal = savedSubs * s.arpu * 3 * 0.62;
+          const commVal = s.subs * 0.42 * adoptQ * (s.comm / 100) * 14.5;
+
+          const capexQ = q <= 4 ? (s.mcpcap + s.bsscap) / 4 : 0.45;
+          const dualBaseQ = q <= 8 ? 0.55 : 0.2;
+
+          let dilFric = 0;
+          let opsFric = 0;
+          let lagFric = 0;
+          let compTollFric = 0;
+
+          if (s.realism) {
+            const lagRatio = q <= s.lag ? 0.35 : 0.92;
+            const unlaggedOpex = grossOpex * lagRatio;
+            lagFric = (grossOpex - unlaggedOpex) + Math.max(0, (q <= 8 ? s.dual - 0.55 : 0));
+
+            const ahtPen = unlaggedOpex * (s.aht / 100) * 0.42;
+            const bouncePen = deflected * (s.bounce / 100) * (humanCost * 0.85);
+            opsFric = ahtPen + bouncePen;
+
+            const infCost = deflected * 3.2 * s.turn;
+            const tollCost = commVal * (s.toll / 100) * 0.45;
+            const regCost = (retainVal + commVal) * (s.reg / 100) * 0.5;
+            compTollFric = infCost + tollCost + regCost;
+
+            dilFric = s.subs * s.arpu * 3 * ((s.dil + s.arb * 0.5) / 100) * adoptQ * 0.38;
+          }
+
+          const totalFricQ = dilFric + opsFric + lagFric + compTollFric;
+          const headNet = grossOpex + retainVal + commVal - capexQ - dualBaseQ;
+          const adjNet = headNet - totalFricQ;
+          const pvQ = adjNet / Math.pow(1 + qWacc, q);
+
+          cumulHead += headNet;
+          cumulAdj += adjNet;
+          npvAdj += pvQ;
+
+          if (cumulAdj < peakDraw) peakDraw = cumulAdj;
+          if (paybackQ === null && cumulAdj > 0 && q > 1) paybackQ = q;
+
+          sumGrossOpex += grossOpex;
+          sumRetain += retainVal;
+          sumComm += commVal;
+          sumDil += dilFric;
+          sumOpsFric += opsFric;
+          sumLagDual += lagFric + dualBaseQ;
+          sumCompToll += compTollFric;
+          sumCapex += capexQ;
+
+          rows.push({
+            q,
+            adoptPct: (adoptQ * 100).toFixed(1),
+            grossOpex,
+            revUpside: retainVal + commVal,
+            friction: totalFricQ,
+            capexDual: capexQ + dualBaseQ,
+            pvQ,
+            netCash: adjNet,
+            cumulCash: cumulAdj,
+            cumulHead
+          });
+        }
+
+        const totalHaircut = sumDil + sumOpsFric + sumLagDual + sumCompToll - (8 * 0.55 + 4 * 0.2);
+        const q12LtvLift = ((rows[11].revUpside * 4) / s.subs) * 1.42 - (sumDil / s.subs) * 1.8;
+        const effCtsDrop = Math.max(6, ((sumGrossOpex - sumOpsFric - sumCompToll * 0.6) / (qContacts * 12 * humanCost)) * 100);
+        const irr = Math.max(10, (npvAdj / Math.max(4, Math.abs(peakDraw))) * 23 + s.wacc);
+
+        return {
+          rows,
+          npvAdj,
+          cumulAdj,
+          cumulHead,
+          peakDraw,
+          paybackQ: paybackQ || '12+',
+          totalHaircut: Math.max(0, totalHaircut),
+          q12LtvLift,
+          effCtsDrop,
+          irr,
+          sumGrossOpex,
+          sumRetain,
+          sumComm,
+          sumDil,
+          sumOpsFric,
+          sumLagDual,
+          sumCompToll,
+          sumCapex
+        };
+      }
+
+      function renderWaterfall(res) {
+        const svg = document.getElementById('waterfallSvg');
+        const steps = [
+          { label: 'OPEX Save', val: res.sumGrossOpex, type: 'pos' },
+          { label: 'Retention', val: res.sumRetain, type: 'pos' },
+          { label: 'Commerce', val: res.sumComm, type: 'pos' },
+          { label: 'Dilution', val: -res.sumDil, type: 'neg' },
+          { label: 'AHT/Bounce', val: -res.sumOpsFric, type: 'neg' },
+          { label: 'Lag/Dual', val: -res.sumLagDual, type: 'neg' },
+          { label: 'Compute', val: -res.sumCompToll, type: 'neg' },
+          { label: 'CAPEX', val: -res.sumCapex, type: 'neg' },
+          { label: 'Net Cash', val: res.cumulAdj, type: 'tot' }
+        ];
+
+        let running = 0;
+        const bars = steps.map((st) => {
+          if (st.type === 'tot') {
+            return { label: st.label, start: 0, end: st.val, val: st.val, type: 'tot' };
+          }
+          const start = running;
+          running += st.val;
+          return { label: st.label, start, end: running, val: st.val, type: st.type };
+        });
+
+        const maxV = Math.max(20, ...bars.flatMap((b) => [b.start, b.end, 0]));
+        const minV = Math.min(0, ...bars.flatMap((b) => [b.start, b.end]));
+        const span = Math.max(10, maxV - minV);
+        const toY = (v) => 22 + ((maxV - v) / span) * 142;
+
+        const slotW = 520 / bars.length;
+        svg.innerHTML = bars
+          .map((b, i) => {
+            const x = 12 + i * slotW + 6;
+            const w = slotW - 12;
+            const y1 = toY(Math.max(b.start, b.end));
+            const y2 = toY(Math.min(b.start, b.end));
+            const h = Math.max(3, y2 - y1);
+            const fill = b.type === 'pos' ? '#0019A5' : b.type === 'neg' ? '#E10A0A' : '#6A0DAD';
+            return `
+              <rect x="${x.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${fill}" opacity="0.9"/>
+              <text x="${(x + w / 2).toFixed(1)}" y="${(y1 - 5).toFixed(1)}" text-anchor="middle" font-family="RiverMono, monospace" font-size="9" font-weight="700" fill="currentColor">${b.val >= 0 ? '+' : ''}${b.val.toFixed(0)}</text>
+              <text x="${(x + w / 2).toFixed(1)}" y="186" text-anchor="middle" font-family="RiverMono, monospace" font-size="8.5" fill="currentColor" opacity="0.75">${b.label}</text>
+            `;
+          })
+          .join('');
+      }
+
+      function renderJCurve(res) {
+        const svg = document.getElementById('jcurveSvg');
+        const rows = res.rows;
+        const allVals = rows.flatMap((r) => [r.cumulCash, r.cumulHead, 0]);
+        const minV = Math.min(...allVals);
+        const maxV = Math.max(...allVals);
+        const span = Math.max(10, maxV - minV);
+        const toX = (i) => 26 + (i / 11) * 494;
+        const toY = (v) => 18 + ((maxV - v) / span) * 154;
+        const zeroY = toY(0);
+
+        const adjPts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.cumulCash).toFixed(1)}`).join(' ');
+        const headPts = rows.map((r, i) => `${toX(i).toFixed(1)},${toY(r.cumulHead).toFixed(1)}`).join(' ');
+        const areaPts = `${toX(0).toFixed(1)},${zeroY.toFixed(1)} ${adjPts} ${toX(11).toFixed(1)},${zeroY.toFixed(1)}`;
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="cfoJGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#E10A0A" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#0019A5" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <line x1="26" y1="${zeroY.toFixed(1)}" x2="520" y2="${zeroY.toFixed(1)}" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0.35"/>
+          <polygon points="${areaPts}" fill="url(#cfoJGrad)"/>
+          <polyline points="${headPts}" fill="none" stroke="#00A8E1" stroke-width="2" stroke-dasharray="5 4"/>
+          <polyline points="${adjPts}" fill="none" stroke="#E10A0A" stroke-width="2.8" stroke-linecap="round"/>
+          ${rows
+            .map(
+              (r, i) => `
+              <circle cx="${toX(i).toFixed(1)}" cy="${toY(r.cumulCash).toFixed(1)}" r="3.4" fill="#E10A0A"/>
+              <text x="${toX(i).toFixed(1)}" y="191" text-anchor="middle" font-family="RiverMono, monospace" font-size="9" fill="currentColor" opacity="0.7">Q${r.q}</text>
+            `
+            )
+            .join('')}
+        `;
+      }
+
+      function renderTornado(baseNpv) {
+        const svg = document.getElementById('tornadoSvg');
+        const drivers = [
+          { name: 'Gen UI Adoption', key: 'adopt' },
+          { name: 'Agentic Containment', key: 'fcr' },
+          { name: 'Churn Reduction', key: 'churn' },
+          { name: 'Back-Book ARPU Dilution', key: 'dil' },
+          { name: 'Commerce Attach Lift', key: 'comm' },
+          { name: 'Residual Human AHT Drift', key: 'aht' },
+          { name: 'BSS/OSS Remediation CAPEX', key: 'bsscap' },
+          { name: 'Cost per Agentic Turn', key: 'turn' }
+        ];
+
+        const swings = drivers.map((d) => {
+          const lowState = Object.assign({}, state, { [d.key]: state[d.key] * 0.8 });
+          const highState = Object.assign({}, state, { [d.key]: state[d.key] * 1.2 });
+          const lowDelta = computeModel(lowState).npvAdj - baseNpv;
+          const highDelta = computeModel(highState).npvAdj - baseNpv;
+          return { name: d.name, low: Math.min(lowDelta, highDelta), high: Math.max(lowDelta, highDelta) };
+        });
+
+        const maxSwing = Math.max(2, ...swings.flatMap((s) => [Math.abs(s.low), Math.abs(s.high)]));
+        const centerX = 460;
+        const maxBarW = 240;
+
+        svg.innerHTML =
+          `<line x1="${centerX}" y1="8" x2="${centerX}" y2="172" stroke="currentColor" stroke-width="1" opacity="0.35"/>` +
+          swings
+            .map((sw, i) => {
+              const y = 12 + i * 20;
+              const negW = (Math.abs(sw.low) / maxSwing) * maxBarW;
+              const posW = (Math.abs(sw.high) / maxSwing) * maxBarW;
+              return `
+                <text x="14" y="${y + 11}" font-family="RiverSans, sans-serif" font-size="11" font-weight="600" fill="currentColor">${sw.name}</text>
+                <rect x="${(centerX - negW).toFixed(1)}" y="${y}" width="${negW.toFixed(1)}" height="13" rx="3" fill="#E10A0A" opacity="0.88"/>
+                <rect x="${centerX}" y="${y}" width="${posW.toFixed(1)}" height="13" rx="3" fill="#0019A5" opacity="0.88"/>
+                <text x="${(centerX - negW - 6).toFixed(1)}" y="${y + 10}" text-anchor="end" font-family="RiverMono, monospace" font-size="9" fill="currentColor">${sw.low.toFixed(1)}m</text>
+                <text x="${(centerX + posW + 6).toFixed(1)}" y="${y + 10}" text-anchor="start" font-family="RiverMono, monospace" font-size="9" fill="currentColor">+${sw.high.toFixed(1)}m</text>
+              `;
+            })
+            .join('');
+      }
+
+      function updateDashboard() {
+        // Sync slider readouts
+        document.getElementById('o_adopt').textContent = state.adopt + '%';
+        document.getElementById('o_fcr').textContent = state.fcr + '%';
+        document.getElementById('o_churn').textContent = state.churn.toFixed(1) + ' pts';
+        document.getElementById('o_comm').textContent = '+' + state.comm + '%';
+        document.getElementById('o_ceil').textContent = state.ceil + '%';
+        document.getElementById('ceilInlineNote').textContent = state.ceil + '%';
+
+        document.getElementById('o_dil').textContent = state.dil.toFixed(1) + '%';
+        document.getElementById('o_aht').textContent = state.aht + '%';
+        document.getElementById('o_bounce').textContent = state.bounce + '%';
+        document.getElementById('o_lag').textContent = state.lag + ' qtrs';
+        document.getElementById('o_turn').textContent = '£' + state.turn.toFixed(2);
+        document.getElementById('o_toll').textContent = state.toll.toFixed(1) + '%';
+        document.getElementById('o_dual').textContent = '£' + state.dual.toFixed(2) + 'm/qtr';
+        document.getElementById('o_reg').textContent = state.reg.toFixed(1) + '%';
+        document.getElementById('o_arb').textContent = state.arb.toFixed(1) + '%';
+
+        document.getElementById('o_subs').textContent = state.subs.toFixed(1) + 'm';
+        document.getElementById('o_arpu').textContent = '£' + state.arpu.toFixed(2);
+        document.getElementById('o_mcpcap').textContent = '£' + state.mcpcap.toFixed(1) + 'm';
+        document.getElementById('o_bsscap').textContent = '£' + state.bsscap.toFixed(1) + 'm';
+        document.getElementById('o_wacc').textContent = state.wacc.toFixed(1) + '%';
+
+        const res = computeModel(state);
+
+        // KPI Strip
+        const hurdleStatus = res.irr >= state.wacc ? 'Hurdle Pass' : 'Below WACC';
+        document.getElementById('k_npv').textContent = '£' + res.npvAdj.toFixed(1) + 'm';
+        document.getElementById('k_irr').textContent = `Implied IRR: ${res.irr.toFixed(1)}% | ${hurdleStatus}`;
+        document.getElementById('k_cash').textContent = '£' + res.cumulAdj.toFixed(1) + 'm';
+        document.getElementById('k_head').textContent = `Headline upside: £${res.cumulHead.toFixed(1)}m`;
+        document.getElementById('k_peak').textContent = '-£' + Math.abs(res.peakDraw).toFixed(1) + 'm';
+        document.getElementById('k_pay').textContent = `Payback: Quarter ${res.paybackQ}`;
+        document.getElementById('k_hair').textContent = state.realism ? '-£' + res.totalHaircut.toFixed(1) + 'm' : '£0.0m (OFF)';
+        document.getElementById('k_ltv').textContent = (res.q12LtvLift >= 0 ? '+£' : '-£') + Math.abs(res.q12LtvLift).toFixed(2);
+        document.getElementById('k_cts').textContent = '-' + res.effCtsDrop.toFixed(1) + '%';
+
+        // Pin comparison deltas
+        const deltaMap = [
+          ['d_npv', res.npvAdj, 'm'],
+          ['d_cash', res.cumulAdj, 'm'],
+          ['d_peak', res.peakDraw, 'm'],
+          ['d_hair', -res.totalHaircut, 'm'],
+          ['d_ltv', res.q12LtvLift, ''],
+          ['d_cts', res.effCtsDrop, '%']
+        ];
+        deltaMap.forEach(([id, curr, unit]) => {
+          const el = document.getElementById(id);
+          if (!pinnedMetrics) {
+            el.classList.remove('visible');
+            return;
+          }
+          el.classList.add('visible');
+          const diff = curr - pinnedMetrics[id];
+          const sign = diff >= 0 ? '+' : '-';
+          el.textContent = unit === '%'
+            ? `${sign}${Math.abs(diff).toFixed(1)}%`
+            : `${sign}£${Math.abs(diff).toFixed(1)}${unit}`;
+        });
+
+        // Overview Slivers
+        document.getElementById('slivOpex').textContent = '£' + res.sumGrossOpex.toFixed(1) + 'm';
+        document.getElementById('slivRetain').textContent = '£' + res.sumRetain.toFixed(1) + 'm';
+        document.getElementById('slivComm').textContent = '£' + res.sumComm.toFixed(1) + 'm';
+
+        // Stress-Test Friction Cards
+        document.getElementById('fricDil').textContent = '-£' + res.sumDil.toFixed(1) + 'm';
+        document.getElementById('fricOps').textContent = '-£' + res.sumOpsFric.toFixed(1) + 'm';
+        document.getElementById('fricLag').textContent = '-£' + res.sumLagDual.toFixed(1) + 'm';
+        document.getElementById('fricComp').textContent = '-£' + res.sumCompToll.toFixed(1) + 'm';
+
+        // Unit Economics & LTV Bars
+        const retPerSub = (res.sumRetain / state.subs) * 2.1;
+        const comPerSub = (res.sumComm / state.subs) * 2.1;
+        const opexPerSub = (res.sumGrossOpex / state.subs) * 0.9;
+        const dragPerSub = ((res.sumDil + res.sumCompToll) / state.subs) * 1.9;
+        document.getElementById('ltvRetVal').textContent = '+£' + retPerSub.toFixed(2);
+        document.getElementById('ltvComVal').textContent = '+£' + comPerSub.toFixed(2);
+        document.getElementById('ltvOpexVal').textContent = '+£' + opexPerSub.toFixed(2);
+        document.getElementById('ltvDragVal').textContent = '-£' + dragPerSub.toFixed(2);
+        document.getElementById('ltvRetBar').style.width = Math.min(95, retPerSub * 1.1) + '%';
+        document.getElementById('ltvComBar').style.width = Math.min(95, comPerSub * 1.1) + '%';
+        document.getElementById('ltvOpexBar').style.width = Math.min(95, opexPerSub * 1.1) + '%';
+        document.getElementById('ltvDragBar').style.width = Math.min(95, dragPerSub * 1.1) + '%';
+        document.getElementById('velEndStateText').textContent = Math.max(14, Math.round(42 - state.adopt * 0.28)) + ' secs (1.0 touch)';
+
+        // Channel Mix
+        const agentShare = Math.min(44, Math.round(14 + state.adopt * 0.22));
+        const appShare = Math.max(28, 46 - Math.round(state.adopt * 0.12));
+        const webShare = Math.max(14, 26 - Math.round(state.adopt * 0.08));
+        const thirdShare = Math.max(8, 100 - agentShare - appShare - webShare);
+        document.getElementById('mixApp').textContent = appShare + '%';
+        document.getElementById('barApp').style.width = appShare + '%';
+        document.getElementById('mixAgent').textContent = agentShare + '%';
+        document.getElementById('barAgent').style.width = agentShare + '%';
+        document.getElementById('mixWeb').textContent = webShare + '%';
+        document.getElementById('barWeb').style.width = webShare + '%';
+        document.getElementById('mixThird').textContent = thirdShare + '%';
+        document.getElementById('barThird').style.width = thirdShare + '%';
+        document.getElementById('mcpMarginSummary').textContent = 'Net Channel Margin: ' + Math.max(52, (74 - state.toll * 0.8)).toFixed(1) + '%';
+
+        // Charts & Ledger
+        renderWaterfall(res);
+        renderJCurve(res);
+        renderTornado(res.npvAdj);
+
+        const tbody = document.querySelector('#ledgerTable tbody');
+        tbody.innerHTML = res.rows
+          .map(
+            (r) => `
+            <tr>
+              <td>Q${r.q}</td>
+              <td>${r.adoptPct}%</td>
+              <td>£${r.grossOpex.toFixed(2)}m</td>
+              <td>£${r.revUpside.toFixed(2)}m</td>
+              <td>-£${r.friction.toFixed(2)}m</td>
+              <td>-£${r.capexDual.toFixed(2)}m</td>
+              <td>£${r.pvQ.toFixed(2)}m</td>
+              <td style="font-weight:700; color:${r.netCash >= 0 ? 'inherit' : '#E10A0A'};">£${r.netCash.toFixed(2)}m</td>
+              <td style="font-weight:700;">£${r.cumulCash.toFixed(2)}m</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      // Bind all 19 sliders
+      const stressKeys = new Set(['dil', 'aht', 'bounce', 'lag', 'turn', 'toll', 'dual', 'reg', 'arb']);
+      Object.keys(defaults).forEach((key) => {
+        if (key === 'realism') return;
+        const el = document.getElementById('s_' + key);
+        if (!el) return;
+        el.addEventListener('input', (e) => {
+          state[key] = Number(e.target.value);
+          if (stressKeys.has(key) && !state.realism) {
+            state.realism = true;
+            const btn = document.getElementById('realismToggleBtn');
+            btn.textContent = 'CFO Stress-Test: ON';
+            btn.classList.add('active-blue');
+          }
+          updateDashboard();
+        });
+      });
+
+      function syncSliderPositions() {
+        Object.keys(defaults).forEach((key) => {
+          if (key === 'realism') return;
+          const el = document.getElementById('s_' + key);
+          if (el) el.value = state[key];
+        });
+      }
+
+      // Dock Tabs
+      document.querySelectorAll('[data-dock-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-dock-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const t = btn.getAttribute('data-dock-tab');
+          ['strategy', 'stress', 'capital'].forEach((pane) => {
+            document.getElementById('dock-' + pane).style.display = pane === t ? 'block' : 'none';
+          });
+        });
+      });
+
+      // Analytical View Tabs
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const v = btn.getAttribute('data-view');
+          ['overview', 'stress', 'ltv', 'channel', 'ledger'].forEach((pane) => {
+            document.getElementById('view-' + pane).style.display = pane === v ? 'block' : 'none';
+          });
+        });
+      });
+
+      // Presets
+      const presets = {
+        conservative: { adopt: 40, fcr: 52, churn: 1.1, comm: 12, dil: 2.8, aht: 24, bounce: 14, lag: 3 },
+        base: { adopt: 58, fcr: 64, churn: 1.8, comm: 19, dil: 2.2, aht: 18, bounce: 11, lag: 2 },
+        aggressive: { adopt: 74, fcr: 76, churn: 2.6, comm: 29, dil: 1.6, aht: 12, bounce: 7, lag: 1 }
+      };
+
+      document.querySelectorAll('[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active-red'));
+          btn.classList.add('active-red');
+          Object.assign(state, presets[btn.getAttribute('data-preset')]);
+          syncSliderPositions();
+          updateDashboard();
+        });
+      });
+
+      // Board Challenge Scenarios
+      const challenges = {
+        reprice: { dil: 4.5, arb: 2.8 },
+        bpo: { lag: 4, aht: 30, dual: 1.4 },
+        bss: { bsscap: 24.0 },
+        compute: { turn: 0.32, bounce: 20 }
+      };
+
+      document.querySelectorAll('[data-challenge]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.realism = true;
+          const rBtn = document.getElementById('realismToggleBtn');
+          rBtn.textContent = 'CFO Stress-Test: ON';
+          rBtn.classList.add('active-blue');
+          Object.assign(state, challenges[btn.getAttribute('data-challenge')]);
+          syncSliderPositions();
+          updateDashboard();
+          showToast('Applied Board Challenge stress parameters');
+        });
+      });
+
+      // Realism Toggle
+      document.getElementById('realismToggleBtn').addEventListener('click', (e) => {
+        state.realism = !state.realism;
+        e.target.textContent = state.realism ? 'CFO Stress-Test: ON' : 'Headline Upside: OFF';
+        e.target.classList.toggle('active-blue', state.realism);
+        updateDashboard();
+      });
+
+      // Pin Comparison
+      document.getElementById('pinBaselineBtn').addEventListener('click', (e) => {
+        if (pinnedMetrics) {
+          pinnedMetrics = null;
+          e.target.textContent = 'Pin Comparison';
+          document.getElementById('pinStatusText').textContent = 'No baseline pinned';
+        } else {
+          const res = computeModel(state);
+          pinnedMetrics = {
+            d_npv: res.npvAdj,
+            d_cash: res.cumulAdj,
+            d_peak: res.peakDraw,
+            d_hair: -res.totalHaircut,
+            d_ltv: res.q12LtvLift,
+            d_cts: res.effCtsDrop
+          };
+          e.target.textContent = 'Clear Pin';
+          document.getElementById('pinStatusText').textContent = 'Baseline pinned for delta tracking';
+        }
+        updateDashboard();
+      });
+
+      // Dark Cockpit Toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', (e) => {
+        const isDark = document.body.classList.toggle('dark-cockpit');
+        e.target.textContent = isDark ? 'Light Cockpit' : 'Dark Cockpit';
+      });
+
+      // Reset Defaults
+      document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+        Object.assign(state, defaults);
+        syncSliderPositions();
+        updateDashboard();
+        showToast('Restored Base Case assumptions');
+      });
+
+      // Export CSV
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const res = computeModel(state);
+        const header = 'Quarter,Gen_UI_Pct,Gross_OPEX_Save_GBPm,Retain_Commerce_GBPm,CFO_Friction_GBPm,CAPEX_Dual_GBPm,Discounted_PV_GBPm,Net_Cash_GBPm,Cumulative_Cash_GBPm\n';
+        const body = res.rows
+          .map(
+            (r) =>
+              `Q${r.q},${r.adoptPct},${r.grossOpex.toFixed(2)},${r.revUpside.toFixed(2)},-${r.friction.toFixed(2)},-${r.capexDual.toFixed(2)},${r.pvQ.toFixed(2)},${r.netCash.toFixed(2)},${r.cumulCash.toFixed(2)}`
+          )
+          .join('\n');
+        const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'river-cfo-commercial-simulation.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Copy Executive Brief
+      document.getElementById('copyBriefBtn').addEventListener('click', () => {
+        const res = computeModel(state);
+        const brief = [
+          'RIVER COMMERCIAL SIMULATION BRIEF (12-QUARTER HORIZON)',
+          `3-Year NPV (at ${state.wacc.toFixed(1)}% WACC): £${res.npvAdj.toFixed(1)}m (Implied IRR: ${res.irr.toFixed(1)}%)`,
+          `3-Year Net Cash Flow: £${res.cumulAdj.toFixed(1)}m (Headline Upside: £${res.cumulHead.toFixed(1)}m)`,
+          `Peak Funding Drawdown: -£${Math.abs(res.peakDraw).toFixed(1)}m | Payback: Quarter ${res.paybackQ}`,
+          `CFO Realism Haircut: -£${res.totalHaircut.toFixed(1)}m | Q12 Net LTV Lift: +£${res.q12LtvLift.toFixed(2)}/sub`
+        ].join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(brief).then(() => showToast('Copied executive brief to clipboard'));
+        } else {
+          showToast('Executive brief ready');
+        }
+      });
+
+      updateDashboard();
+    })();
+  </script>
+</body>
+</html>
