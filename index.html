@@ -226,11 +226,11 @@
 
     .dock-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 4px;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 999px;
+      border-radius: 18px;
       padding: 3px;
       margin-bottom: 14px;
     }
@@ -654,6 +654,19 @@
       opacity: 1;
       transform: translateY(0);
     }
+    /* Audience segments */
+    .seg-reset { appearance: none; margin-top: 6px; border: none; background: none; font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .seg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 7px; vertical-align: 0; }
+    .seg-stack { display: flex; height: 18px; border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .seg-stack span { height: 100%; transition: width 0.35s ease; }
+    .seg-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .seg-card { border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 12px; padding: 12px 13px; }
+    .seg-card span { display: block; font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .seg-card strong { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0; }
+    .seg-card h4 { font-size: 0.86rem; font-weight: 800; margin-bottom: 2px; }
+    .seg-card p { font-size: 0.74rem; color: var(--muted); line-height: 1.4; }
+    .seg-card em { display: block; font-style: normal; font-size: 0.72rem; margin-top: 6px; color: var(--ink); font-weight: 600; }
+    @media (max-width: 900px) { .seg-cards { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
@@ -693,6 +706,7 @@
         <button type="button" class="dock-tab active" data-dock-tab="strategy">Strategy Levers</button>
         <button type="button" class="dock-tab" data-dock-tab="stress">CFO Stress-Test</button>
         <button type="button" class="dock-tab" data-dock-tab="capital">Baseline &amp; Cap</button>
+        <button type="button" class="dock-tab" data-dock-tab="audience">Audience</button>
       </div>
 
       <!-- TAB 1: STRATEGY LEVERS -->
@@ -741,6 +755,13 @@
           <div class="control-hint">Maximum addressable subscriber base able to adopt generative surfaces.</div>
           <input type="range" id="s_ceil" min="60" max="96" value="82" />
         </div>
+      </div>
+
+      <!-- TAB 4: AUDIENCE SEGMENT MIX (generic, estimated) -->
+      <div id="dock-audience" style="display:none;">
+        <div class="control-hint" style="margin-bottom:12px;">Share of the subscriber base in each market segment. Shares auto-normalise to 100%. Segment behaviours are estimates, not River data.</div>
+        <div id="segControls"></div>
+        <button type="button" class="seg-reset" id="segReset">Reset segment mix</button>
       </div>
 
       <!-- TAB 2: CFO STRESS-TEST (PLATFORM + TOKENS & ONBOARDING + ENGINEERING ONLY) -->
@@ -912,6 +933,7 @@
           <button type="button" class="view-tab" data-view="ltv">3. Unit Economics &amp; LTV</button>
           <button type="button" class="view-tab" data-view="channel">4. Channel &amp; MCP Mix</button>
           <button type="button" class="view-tab" data-view="ledger">5. Sensitivity &amp; Ledger</button>
+          <button type="button" class="view-tab" data-view="audience">6. Audience Segments</button>
         </div>
         <span style="font-family:var(--font-mono); font-size:0.68rem; color:var(--muted);" id="pinStatusText">No baseline pinned</span>
       </div>
@@ -961,6 +983,30 @@
               <strong class="tabular" id="slivComm">£19.2m</strong>
               <p>Net-new subscriber acquisition alongside contextual upgrades and bolt-ons across River surfaces and external assistants.</p>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 6: AUDIENCE SEGMENTS -->
+      <div id="view-audience" style="display:none;">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Who the 3-Year Value Comes From (Market Segments)</h3>
+            <span>Generic segments · behaviours estimated</span>
+          </div>
+          <div class="seg-stack" id="segStack"></div>
+          <div class="seg-cards" id="segCards"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Segment Assumptions</h3>
+            <span>Index vs average customer (1.00 = average)</span>
+          </div>
+          <div class="ledger-wrap" style="max-height:none;">
+            <table class="ledger" id="segTable">
+              <thead><tr><th>Segment</th><th>Share of base</th><th>Gen UI adoption</th><th>Churn sensitivity</th><th>Commerce propensity</th><th>Lifetime value</th><th>3-yr value</th><th>Value share</th></tr></thead>
+              <tbody></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1136,6 +1182,33 @@
     (function () {
       'use strict';
 
+      // Generic market segments (estimated behaviour indices; 1.00 = average customer)
+      const SEGMENTS = [
+        { key: 'digital', name: 'Digital natives', who: 'App-first, mostly under 35, self-serve by default.', why: 'Adopt Gen UI fastest, so they prove containment first.', color: '#FF1493', share: 28, adopt: 1.35, churn: 0.9, comm: 1.35, ltv: 0.85 },
+        { key: 'families', name: 'Families & bundles', who: 'Multi-line households on broadband, mobile and TV.', why: 'Highest lifetime value: retention and upgrades pay most here.', color: '#6A0DAD', share: 30, adopt: 1.0, churn: 1.35, comm: 1.2, ltv: 1.4 },
+        { key: 'value', name: 'Value seekers', who: 'Price-led; most likely to switch at a price rise.', why: 'Proactive bill clarity defends churn where agents shop hardest.', color: '#00A8E1', share: 27, adopt: 0.9, churn: 1.15, comm: 0.7, ltv: 0.75 },
+        { key: 'assisted', name: 'Assisted & vulnerable', who: 'Prefer people; need clear, accessible journeys.', why: 'Lower adoption; the human hand-off protects trust and compliance.', color: '#0019A5', share: 15, adopt: 0.45, churn: 0.6, comm: 0.45, ltv: 1.0 }
+      ];
+      function segmentFactors(s) {
+        const raw = SEGMENTS.map((g) => Math.max(0, s['seg_' + g.key]));
+        const tot = raw.reduce((a, b) => a + b, 0) || 1;
+        const sh = raw.map((v) => v / tot);
+        const sh0Tot = SEGMENTS.reduce((a, g) => a + g.share, 0);
+        const sh0 = SEGMENTS.map((g) => g.share / sh0Tot);
+        const wA = (w) => SEGMENTS.reduce((a, g, i) => a + w[i] * g.adopt, 0);
+        const wR = (w) => SEGMENTS.reduce((a, g, i) => a + w[i] * g.adopt * g.churn * g.ltv, 0);
+        const wC = (w) => SEGMENTS.reduce((a, g, i) => a + w[i] * g.adopt * g.comm, 0);
+        return {
+          shares: sh,
+          fA: wA(sh) / wA(sh0),
+          fR: wR(sh) / wR(sh0),
+          fC: (wC(sh) / wA(sh)) / (wC(sh0) / wA(sh0)),
+          wOpex: SEGMENTS.map((g, i) => sh[i] * g.adopt / wA(sh)),
+          wRet: SEGMENTS.map((g, i) => sh[i] * g.adopt * g.churn * g.ltv / wR(sh)),
+          wComm: SEGMENTS.map((g, i) => sh[i] * g.adopt * g.comm / wC(sh))
+        };
+      }
+
       const defaults = {
         realism: true,
         adopt: 58,
@@ -1152,7 +1225,11 @@
         human: 5.00,
         subs: 17.7,
         ltv: 2200,
-        wacc: 9.0
+        wacc: 9.0,
+        seg_digital: 28,
+        seg_families: 30,
+        seg_value: 27,
+        seg_assisted: 15
       };
 
       const state = Object.assign({}, defaults);
@@ -1167,7 +1244,8 @@
 
       function computeModel(s) {
         const rows = [];
-        const effAdopt = Math.min(s.adopt, s.ceil) / 100;
+        const seg = segmentFactors(s);
+        const effAdopt = Math.min(s.adopt * seg.fA, s.ceil) / 100;
         const qContacts = s.subs * 1.15;
         const qWacc = Math.pow(1 + s.wacc / 100, 0.25) - 1;
 
@@ -1196,8 +1274,8 @@
 
           const newSavedSubs = s.subs * ((s.churn / 100) / 4) * (adoptQ / Math.max(0.2, effAdopt));
           cumulSavedSubs += newSavedSubs;
-          const retainVal = cumulSavedSubs * (s.ltv / 20);
-          const commVal = s.subs * 0.42 * adoptQ * (s.comm / 100) * 14.5;
+          const retainVal = cumulSavedSubs * (s.ltv / 20) * seg.fR;
+          const commVal = s.subs * 0.42 * adoptQ * (s.comm / 100) * 14.5 * seg.fC;
 
           // Consideration 1: Platform costs + Token consumption
           const platformQ = s.realism ? s.plat : 0;
@@ -1273,7 +1351,13 @@
           irr = 0;
         }
 
+        const segValue = SEGMENTS.map((g, i) => {
+          const opex = sumGrossOpex * seg.wOpex[i], ret = sumRetain * seg.wRet[i], com = sumComm * seg.wComm[i];
+          return { key: g.key, share: seg.shares[i], opex, ret, com, total: opex + ret + com };
+        });
+
         return {
+          segValue,
           rows,
           npvAdj,
           cumulAdj,
@@ -1435,6 +1519,38 @@
             .join('');
       }
 
+      function renderAudience(res) {
+        const segTot = SEGMENTS.reduce((a, g) => a + Math.max(0, state['seg_' + g.key]), 0) || 1;
+        SEGMENTS.forEach((g) => {
+          const o = document.getElementById('o_seg_' + g.key);
+          if (o) o.textContent = Math.round((state['seg_' + g.key] / segTot) * 100) + '%';
+        });
+        const gross = res.segValue.reduce((a, v) => a + v.total, 0) || 1;
+        const stack = document.getElementById('segStack');
+        if (!stack) return;
+        stack.innerHTML = res.segValue.map((v, i) => `<span style="width:${(v.total / gross) * 100}%; background:${SEGMENTS[i].color};" title="${SEGMENTS[i].name}"></span>`).join('');
+        document.getElementById('segCards').innerHTML = res.segValue.map((v, i) => {
+          const g = SEGMENTS[i];
+          return `<div class="seg-card" style="--c:${g.color}"><h4>${g.name}</h4><span>${Math.round(v.share * 100)}% of base · ${Math.round((v.total / gross) * 100)}% of value</span><strong class="tabular">£${v.total.toFixed(1)}m</strong><p>${g.who}</p><em>${g.why}</em></div>`;
+        }).join('');
+        document.querySelector('#segTable tbody').innerHTML = res.segValue.map((v, i) => {
+          const g = SEGMENTS[i];
+          return `<tr><td><span class="seg-dot" style="background:${g.color}"></span>${g.name}</td><td>${(v.share * 100).toFixed(0)}%</td><td>${g.adopt.toFixed(2)}</td><td>${g.churn.toFixed(2)}</td><td>${g.comm.toFixed(2)}</td><td>${g.ltv.toFixed(2)}</td><td>£${v.total.toFixed(1)}m</td><td>${((v.total / gross) * 100).toFixed(1)}%</td></tr>`;
+        }).join('');
+      }
+
+      function buildSegControls() {
+        const host = document.getElementById('segControls');
+        if (!host) return;
+        host.innerHTML = SEGMENTS.map((g) => `
+          <div class="control-group">
+            <div class="control-label"><span><span class="seg-dot" style="background:${g.color}"></span>${g.name}</span><span class="val-pill tabular" id="o_seg_${g.key}">${g.share}%</span></div>
+            <div class="control-hint">${g.who}</div>
+            <input type="range" id="s_seg_${g.key}" min="0" max="60" step="1" value="${g.share}" />
+          </div>`).join('');
+      }
+      buildSegControls();
+
       function updateDashboard() {
         // Sync slider readouts
         document.getElementById('o_adopt').textContent = state.adopt + '%';
@@ -1458,6 +1574,7 @@
         document.getElementById('o_wacc').textContent = state.wacc.toFixed(1) + '%';
 
         const res = computeModel(state);
+        renderAudience(res);
 
         // KPI Strip
         const hurdleStatus = res.irr >= state.wacc ? 'Hurdle Pass' : 'Below WACC';
@@ -1585,6 +1702,12 @@
         });
       });
 
+      document.getElementById('segReset')?.addEventListener('click', () => {
+        SEGMENTS.forEach((g) => { state['seg_' + g.key] = g.share; });
+        syncSliderPositions();
+        updateDashboard();
+      });
+
       function syncSliderPositions() {
         Object.keys(defaults).forEach((key) => {
           if (key === 'realism') return;
@@ -1599,7 +1722,7 @@
           document.querySelectorAll('[data-dock-tab]').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           const t = btn.getAttribute('data-dock-tab');
-          ['strategy', 'stress', 'capital'].forEach((pane) => {
+          ['strategy', 'stress', 'capital', 'audience'].forEach((pane) => {
             document.getElementById('dock-' + pane).style.display = pane === t ? 'block' : 'none';
           });
         });
@@ -1611,7 +1734,7 @@
           document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           const v = btn.getAttribute('data-view');
-          ['overview', 'stress', 'ltv', 'channel', 'ledger'].forEach((pane) => {
+          ['overview', 'stress', 'ltv', 'channel', 'ledger', 'audience'].forEach((pane) => {
             document.getElementById('view-' + pane).style.display = pane === v ? 'block' : 'none';
           });
         });
